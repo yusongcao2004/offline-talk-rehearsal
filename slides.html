@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crate cart signals</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 110%/1.45 system-ui, sans-serif;
+      color: #172e35;
+      background: #e9eee9;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main, nav { width: min(94%, 56rem); margin: 1.2rem auto; }
+    section {
+      --ink: #72371e;
+      --wash: #f5e1ce;
+      padding: clamp(1.4rem, 5vw, 4rem);
+      margin-bottom: 1rem;
+      border-top: .55rem solid var(--ink);
+      background: #fffcf6;
+      min-height: min(64vh, 30rem);
+    }
+    [data-slide="2"] { --ink: #235545; --wash: #d6ecd9; --cart-x: 61%; }
+    [data-slide="3"] { --ink: #2a4d76; --wash: #dce8f4; --cart-x: 85%; }
+    h2 { font-size: clamp(2.2rem, 6vw, 4rem); line-height: 1.1; margin: .55em 0; }
+    section p { font-size: clamp(1.2rem, 3vw, 1.9rem); max-width: 34em; }
+    .signal {
+      display: inline-block;
+      background: var(--wash);
+      color: var(--ink);
+      font-weight: 750;
+      letter-spacing: .12em;
+      padding: .3em .8em;
+    }
+    .track {
+      position: relative; height: 5rem; margin: 0 0 1.4rem;
+      border-bottom: .18rem solid #34494c;
+    }
+    .gate {
+      position: absolute; bottom: 0; left: 43%; height: 3rem;
+      border-left: .22rem solid #34494c;
+    }
+    .gate::before {
+      content: ""; position: absolute; bottom: 100%; left: -.22rem;
+      width: .22rem; height: 1.4rem; background: var(--ink);
+    }
+    [data-slide="1"] .gate::before { width: 2rem; height: .22rem; left: -2rem; }
+    .bay {
+      position: absolute; bottom: 0; left: 73%; right: 3%; height: 3.4rem;
+      border: .12rem dashed #536666; border-bottom: 0;
+    }
+    .cart {
+      position: absolute; bottom: .4rem; left: var(--cart-x, 20%); translate: -50% 0;
+      width: 2.8rem; height: 1.8rem; border: .16rem solid #34494c;
+      border-bottom: .30rem solid var(--ink); background: var(--wash);
+    }
+    .cart::before, .cart::after {
+      content: ""; position: absolute; bottom: -.70rem; width: .45rem;
+      height: .45rem; border-radius: 50%; background: #34494c;
+    }
+    .cart::before { left: .15rem; }
+    .cart::after { right: .15rem; }
+    nav { display: flex; align-items: center; justify-content: space-between; gap: .5em; }
+    [hidden] { display: none; }
+    button {
+      font: inherit;
+      color: inherit;
+      border: 1px solid currentColor;
+      border-radius: .25em;
+      padding: .45em .8em;
+      background: #fffcf6;
+    }
+    button:enabled { cursor: pointer; }
+    button:disabled { opacity: .48; }
+    button:focus-visible { outline: .18rem solid #2a4d76; outline-offset: .15rem; }
+    @page { size: landscape; margin: 14mm; }
+    @media print {
+      :root, section { background: white; }
+      main { width: 100%; margin: 0; }
+      nav { display: none; }
+      section, section[hidden] {
+        display: block;
+        margin: 0;
+        padding: 10mm;
+        min-height: 0;
+        break-inside: avoid;
+      }
+      section + section { break-before: page; }
+      h2 { font-size: 34pt; }
+      section p { font-size: 19pt; }
+    }
+  </style>
+</head>
+<body>
+  <main aria-label="Crate cart signals">
+    <section data-slide="1">
+      <span class="signal">HOLD</span>
+      <h2>Hold at the gate</h2>
+      <div class="track" aria-hidden="true"><i class="gate"></i><i class="bay"></i><i class="cart"></i></div>
+      <p>The crate is loaded. The gate is closed. The board reads HOLD.</p>
+      <p>Keep the model cart behind the closed gate.</p>
+    </section>
+    <section data-slide="2">
+      <span class="signal">ROLL</span>
+      <h2>Read the signal</h2>
+      <div class="track" aria-hidden="true"><i class="gate"></i><i class="bay"></i><i class="cart"></i></div>
+      <p>The gate opens and the board shows ROLL. Move the cart slowly through the open gate.</p>
+      <p>The change on the board is the cue to move.</p>
+    </section>
+    <section data-slide="3">
+      <span class="signal">PARK</span>
+      <h2>Park the cart</h2>
+      <div class="track" aria-hidden="true"><i class="gate"></i><i class="bay"></i><i class="cart"></i></div>
+      <p>Stop the cart inside the marked bay. The board shows PARK. Leave the cart inside the outline.</p>
+      <p>Gate, track, bay. The three signals describe one trip.</p>
+    </section>
+  </main>
+  <nav aria-label="Slides" hidden>
+    <button type="button" id="previous">Previous</button>
+    <span id="position" aria-live="polite"></span>
+    <button type="button" id="next">Next</button>
+  </nav>
+  <script>
+    const slides = Array.from(document.querySelectorAll("section[data-slide]"));
+    const previous = document.querySelector("#previous");
+    const next = document.querySelector("#next");
+    const position = document.querySelector("#position");
+    let active = 0;
+
+    function show(index) {
+      active = Math.max(0, Math.min(slides.length - 1, index));
+      slides.forEach((slide, i) => { slide.hidden = i !== active; });
+      previous.disabled = active === 0;
+      next.disabled = active === slides.length - 1;
+      position.textContent = "Slide " + (active + 1) + " of " + slides.length;
+    }
+
+    previous.addEventListener("click", () => show(active - 1));
+    next.addEventListener("click", () => show(active + 1));
+    document.addEventListener("keydown", event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+        event.preventDefault();
+        show(active + (event.key === "ArrowRight" ? 1 : -1));
+      }
+    });
+    show(0);
+    document.querySelector("nav").hidden = false;
+  </script>
+</body>
+</html>
